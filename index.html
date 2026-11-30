@@ -1,1574 +1,285 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MVP Quality - Audit & Stage Approval</title>
-  <style>
-    /* Always-dark palette and readable layout tokens */
-    :root {
-      --bg: #0b101b;
-      --surface: #121a2a;
-      --surface-2: #192438;
-      --input-bg: #0e1523;
-      --text: #f1f5f9;
-      --muted: #cbd5e1;
-      --border: #28364f;
-      --focus: #93c5fd;
+<!-- ... existing code ... -->
+    <title>Oil on Water — Liquid Shader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Pure full-viewport canvas with zero scrolling or extra UI */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #05070d;
+            touch-action: none;
+        }
 
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --accent-soft: rgba(59, 130, 246, 0.16);
-
-      --ok: #22c55e;
-      --ok-bg: rgba(34, 197, 94, 0.15);
-      --ok-text: #86efac;
-
-      --warn: #f59e0b;
-      --warn-bg: rgba(245, 158, 11, 0.15);
-      --warn-text: #fcd34d;
-
-      --bad: #ef4444;
-      --bad-bg: rgba(239, 68, 68, 0.15);
-      --bad-text: #fca5a5;
-
-      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      font-family: var(--font-sans);
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-
-    :focus-visible {
-      outline: 3px solid var(--focus);
-      outline-offset: 2px;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    .mono {
-      font-family: var(--font-mono);
-    }
-
-    .wrap {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 24px 16px 64px;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 18px;
-    }
-
-    /* Header */
-    header.topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .topbar-inner {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .brand-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-name {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--muted);
-    }
-
-    .badge.ok {
-      background: var(--ok-bg);
-      color: var(--ok-text);
-      border-color: rgba(34, 197, 94, 0.4);
-    }
-
-    .badge.warn {
-      background: var(--warn-bg);
-      color: var(--warn-text);
-      border-color: rgba(245, 158, 11, 0.4);
-    }
-
-    .badge.bad {
-      background: var(--bad-bg);
-      color: var(--bad-text);
-      border-color: rgba(239, 68, 68, 0.4);
-    }
-
-    .badge.info {
-      background: var(--accent-soft);
-      color: #93c5fd;
-      border-color: rgba(59, 130, 246, 0.4);
-    }
-
-    .nav-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Buttons & Inputs */
-    button {
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 600;
-      padding: 9px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      cursor: pointer;
-    }
-
-    button:hover:not(:disabled) {
-      filter: brightness(1.08);
-    }
-
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    button.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    button.primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-    }
-
-    button.success {
-      background: #15803d;
-      border-color: #16a34a;
-      color: #ffffff;
-    }
-
-    button.danger {
-      background: var(--bad-bg);
-      border-color: rgba(239, 68, 68, 0.45);
-      color: var(--bad-text);
-    }
-
-    button.small {
-      padding: 6px 10px;
-      font-size: 12px;
-    }
-
-    label.field-label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
-
-    input[type="text"],
-    input[type="url"],
-    textarea,
-    select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--input-bg);
-      color: var(--text);
-      font-family: var(--font-sans);
-      font-size: 14px;
-    }
-
-    textarea {
-      min-height: 84px;
-      resize: vertical;
-    }
-
-    .field-block {
-      margin-bottom: 16px;
-    }
-
-    .error-text {
-      margin-top: 5px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--bad-text);
-    }
-
-    /* Progress & Stage Tabs */
-    .progress-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-
-    .progress-bar-track {
-      height: 8px;
-      border-radius: 999px;
-      background: var(--input-bg);
-      border: 1px solid var(--border);
-      overflow: hidden;
-      margin-top: 6px;
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      background: var(--accent);
-      width: 0%;
-      transition: width 0.2s ease;
-    }
-
-    .stage-tabs {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 8px;
-    }
-
-    .stage-tab {
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 10px 12px;
-    }
-
-    .stage-tab.active {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    /* Questions */
-    .question-item {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-
-    .question-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .choice-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .choice-btn.picked-yes {
-      background: #15803d;
-      border-color: #22c55e;
-      color: #ffffff;
-    }
-
-    .choice-btn.picked-no {
-      background: #991b1b;
-      border-color: #ef4444;
-      color: #ffffff;
-    }
-
-    .choice-btn.picked-improve {
-      background: #92400e;
-      border-color: #f59e0b;
-      color: #ffffff;
-    }
-
-    .question-footer {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .alert-box {
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 14px;
-      font-size: 13px;
-    }
-
-    .alert-box.bad {
-      background: var(--bad-bg);
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      color: var(--bad-text);
-    }
-
-    .alert-box.ok {
-      background: var(--ok-bg);
-      border: 1px solid rgba(34, 197, 94, 0.45);
-      color: var(--ok-text);
-    }
-
-    .stage-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-    }
-
-    /* AI Assistance Drawer */
-    .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 35;
-      background: rgba(0, 0, 0, 0.6);
-    }
-
-    .drawer {
-      position: fixed;
-      top: 0;
-      right: 0;
-      z-index: 40;
-      width: 100%;
-      max-width: 460px;
-      height: 100vh;
-      background: var(--surface);
-      border-left: 1px solid var(--border);
-      padding: 20px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .ai-box {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-      font-size: 13px;
-    }
-
-    .ai-box h4 {
-      margin: 0 0 6px;
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: #93c5fd;
-    }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      bottom: 18px;
-      right: 18px;
-      z-index: 60;
-      background: var(--text);
-      color: var(--bg);
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    @media print {
-      header.topbar,
-      .no-print,
-      .drawer,
-      .drawer-backdrop,
-      .toast {
-        display: none !important;
-      }
-      body {
-        background: #ffffff;
-        color: #000000;
-      }
-      .card,
-      .question-item,
-      .ai-box {
-        background: #ffffff;
-        color: #000000;
-        border-color: #999999;
-      }
-    }
-  </style>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" />
+        #oil-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            cursor: crosshair;
+        }
+    </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand-group">
-        <i class="fa-solid fa-clipboard fa-width-auto" aria-hidden="true" style="color: #3b82f6"></i>
-        <h1 class="brand-name">MVP Quality</h1>
-        <span class="badge info">Local / Predefined AI</span>
-      </div>
+    <!-- Full-viewport WebGL oil-on-water interference shader -->
+    <canvas id="oil-canvas" aria-label="Interactive oil on water liquid shader"></canvas>
 
-      <nav class="nav-actions" aria-label="Primary actions">
-        <span id="header-summary" class="badge hidden" aria-live="polite">0/15 Answered &bull; 0/5 Approved</span>
-        <button type="button" id="btn-view-report" class="small hidden" onclick="showFinalReport()">View Final Report</button>
-        <button type="button" class="small" onclick="openAiPanel(null, null)">AI Help</button>
-        <button type="button" class="small danger" onclick="resetSavedData()">Reset / Clear Saved</button>
-      </nav>
-    </div>
-  </header>
+    <script>
+        /**
+         * Thin-Film Oil-on-Water WebGL Fragment Shader
+         * Simulates fluid advection, domain-warped ripples, pointer/touch wakes,
+         * and spectral thin-film interference fringes across oil slicks.
+         */
+        const canvas = document.getElementById('oil-canvas');
+        const gl = canvas.getContext('webgl', { antialias: true, alpha: false }) ||
+                   canvas.getContext('experimental-webgl');
 
-  <main class="wrap">
-    <!-- STEP 1: MVP REGISTRATION -->
-    <section id="view-register" class="card">
-      <div style="margin-bottom: 16px;">
-        <span class="badge info">Step 1 &bull; MVP Registration</span>
-        <h2 style="margin: 8px 0 6px; font-size: 24px;">Register Your MVP</h2>
-        <p style="margin: 0; color: var(--muted); font-size: 14px;">
-          Enter your project details to start the 5-stage audit (15 questions). All 3 questions in a stage must be answered "Yes" to approve that stage.
-        </p>
-      </div>
-
-      <form id="register-form" novalidate onsubmit="handleRegistrationSubmit(event)">
-        <div class="field-block">
-          <label class="field-label" for="mvp-name">MVP Name *</label>
-          <input id="mvp-name" type="text" placeholder="e.g., Campus Study Planner" />
-          <div id="err-name" class="error-text hidden" role="alert">MVP name is required.</div>
-        </div>
-
-        <div class="field-block">
-          <label class="field-label" for="mvp-problem">Problem Description *</label>
-          <textarea id="mvp-problem" placeholder="What problem does this MVP solve and for whom?"></textarea>
-          <div id="err-problem" class="error-text hidden" role="alert">Problem description is required.</div>
-        </div>
-
-        <div class="field-block">
-          <label class="field-label" for="mvp-tech">Programming Language or Technology Used *</label>
-          <input id="mvp-tech" type="text" placeholder="e.g., HTML, CSS, JavaScript, Python" />
-          <div id="err-tech" class="error-text hidden" role="alert">Programming language or technology is required.</div>
-        </div>
-
-        <div class="field-block">
-          <label class="field-label" for="mvp-link">Website or Repository Link (Optional)</label>
-          <input id="mvp-link" type="url" placeholder="https://github.com/example/shipcheck-mvp" />
-          <div id="err-link" class="error-text hidden" role="alert">Enter a valid http:// or https:// URL, or leave blank.</div>
-        </div>
-
-        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-          <button type="submit" class="primary">Start Audit</button>
-          <button type="button" onclick="fillDemoMvp()">Fill Sample MVP</button>
-        </div>
-      </form>
-    </section>
-
-    <!-- STEP 2: 5 INTERACTIVE AUDIT STAGES -->
-    <section id="view-audit" class="hidden">
-      <div class="card" id="mvp-summary-card"></div>
-
-      <div class="card">
-        <div class="progress-grid">
-          <div>
-            <div style="display:flex; justify-content:space-between; font-size:12px;">
-              <span>Questions Answered</span>
-              <strong id="q-progress-text" class="mono">0 / 15 (0%)</strong>
-            </div>
-            <div class="progress-bar-track">
-              <div id="q-progress-bar" class="progress-bar-fill"></div>
-            </div>
-          </div>
-
-          <div>
-            <div style="display:flex; justify-content:space-between; font-size:12px;">
-              <span>Stages Approved</span>
-              <strong id="s-progress-text" class="mono">0 / 5 (0%)</strong>
-            </div>
-            <div class="progress-bar-track">
-              <div id="s-progress-bar" class="progress-bar-fill" style="background: var(--ok);"></div>
-            </div>
-          </div>
-        </div>
-
-        <div id="stage-tabs" class="stage-tabs" role="navigation" aria-label="Audit stages"></div>
-      </div>
-
-      <div id="active-stage-card" class="card"></div>
-    </section>
-
-    <!-- STEP 5: FINAL AUDIT REPORT -->
-    <section id="view-report" class="hidden">
-      <div class="card no-print" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
-        <button type="button" onclick="backToAudit()">&larr; Back to Audit Stages</button>
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button type="button" class="primary" onclick="downloadReport()">Download Report (.md)</button>
-          <button type="button" onclick="window.print()">Print Report</button>
-        </div>
-      </div>
-
-      <div id="report-content"></div>
-    </section>
-  </main>
-
-  <!-- AI ASSISTANCE PANEL (PREDEFINED / LOCAL RECOMMENDATIONS) -->
-  <div id="ai-backdrop" class="drawer-backdrop hidden" onclick="closeAiPanel()"></div>
-  <aside id="ai-drawer" class="drawer hidden" aria-label="AI Assistance (Local Predefined Recommendations)">
-    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
-      <div>
-        <span class="badge info">Predefined / Local Guidance &bull; No API Key Needed</span>
-        <h3 style="margin: 6px 0 2px; font-size: 18px;">AI Audit Helper</h3>
-      </div>
-      <button type="button" class="small" onclick="closeAiPanel()" aria-label="Close AI Help">Close</button>
-    </div>
-
-    <div class="field-block" style="margin-bottom:0;">
-      <label class="field-label" for="ai-question-select">Audit Question</label>
-      <select id="ai-question-select" onchange="selectAiQuestion(this.value)"></select>
-    </div>
-
-    <div id="ai-guidance-body" style="display:flex; flex-direction:column; gap:10px;"></div>
-
-    <form class="ai-box" onsubmit="handleFollowUpSubmit(event)">
-      <label class="field-label" for="ai-followup-input">Follow-up Question (Predefined Local Helper)</label>
-      <div style="display:flex; gap:8px;">
-        <input id="ai-followup-input" type="text" placeholder="Ask how to verify or improve this item..." />
-        <button type="submit" class="primary small">Ask</button>
-      </div>
-      <div id="ai-followup-answer" class="hidden" style="margin-top:10px; color: var(--muted);"></div>
-    </form>
-  </aside>
-
-  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-
-  <script>
-    const STORAGE_KEY = 'shipcheck_mvp_state_v2';
-    const CHOICES = ['Yes', 'No', 'Needs Improvement'];
-
-    const STAGES = [
-      {
-        id: 's1',
-        number: 1,
-        title: 'Requirements',
-        goal: 'Verify that the MVP solves a clearly defined problem.',
-        questions: [
-          {
-            id: 's1q1',
-            num: 1,
-            prompt: 'Is the problem clearly defined?',
-            meaning: 'Checks whether the problem being solved and the users facing it are stated clearly.',
-            issueHint: 'A vague problem makes it hard to know whether the MVP is actually working.',
-            suggestion: 'Write a short, specific problem statement naming the user, the friction, and the goal.',
-            example: 'Example: State who has the issue, what goes wrong today, and what success looks like.'
-          },
-          {
-            id: 's1q2',
-            num: 2,
-            prompt: 'Are the main features of the MVP identified?',
-            meaning: 'Checks whether essential MVP features are clearly listed instead of mixing everything together.',
-            issueHint: 'Unclear feature scope leads to unfinished parts and missed priorities.',
-            suggestion: 'List the core features needed for the basic workflow and save extra features for later.',
-            example: 'Example: Pick the minimum features required to complete one full user task.'
-          },
-          {
-            id: 's1q3',
-            num: 3,
-            prompt: "Does the MVP address the intended users' needs?",
-            meaning: 'Checks whether the planned features directly solve what users need most.',
-            issueHint: 'Building extras that do not solve the main problem wastes effort.',
-            suggestion: 'Walk through a typical user task and confirm each main feature helps complete it.',
-            example: 'Example: Check that users can reach the main result in a few clear steps.'
-          }
-        ]
-      },
-      {
-        id: 's2',
-        number: 2,
-        title: 'Software Design',
-        goal: 'Verify that the software has a clear structure.',
-        questions: [
-          {
-            id: 's2q1',
-            num: 1,
-            prompt: 'Is the software structure or design explained?',
-            meaning: 'Checks whether the overall layout and data flow of the project are clear.',
-            issueHint: 'Without a clear structure, fixing bugs or adding features becomes harder.',
-            suggestion: 'Summarize how the user interface, application logic, and stored data connect.',
-            example: 'Example: Note how inputs move from form/controls to state updates and display.'
-          },
-          {
-            id: 's2q2',
-            num: 2,
-            prompt: 'Are the main components or modules identified?',
-            meaning: 'Checks whether key parts or modules have distinct, understandable responsibilities.',
-            issueHint: 'Mixing all logic into tangled code makes maintenance difficult.',
-            suggestion: 'Group related tasks into clear functions, modules, or sections with clear names.',
-            example: 'Example: Keep validation, stage approval logic, and report rendering separate.'
-          },
-          {
-            id: 's2q3',
-            num: 3,
-            prompt: 'Is the user interface easy to understand and navigate?',
-            meaning: 'Checks whether buttons, labels, and screens are easy to read and move through.',
-            issueHint: 'Confusing labels or hidden buttons can stop users from completing tasks.',
-            suggestion: 'Use clear labels, logical grouping, and readable spacing on desktop and mobile.',
-            example: 'Example: Label buttons by action, such as "Start Audit", "Approve Stage", and "Next Stage".'
-          }
-        ]
-      },
-      {
-        id: 's3',
-        number: 3,
-        title: 'Development & Cybersecurity',
-        goal: 'Verify that the MVP works and follows basic security practices.',
-        questions: [
-          {
-            id: 's3q1',
-            num: 1,
-            prompt: 'Does the main functionality work correctly?',
-            meaning: 'Checks whether core features run properly and produce expected results.',
-            issueHint: 'Broken core features prevent the MVP from fulfilling its main purpose.',
-            suggestion: 'Test every main feature end-to-end and fix broken actions or wrong outputs.',
-            example: 'Example: Run through creating, updating, and viewing records from start to finish.'
-          },
-          {
-            id: 's3q2',
-            num: 2,
-            prompt: 'Are user inputs validated to prevent common errors?',
-            meaning: 'Checks whether required fields and invalid formats are checked before use.',
-            issueHint: 'Missing validation can let empty or bad data cause errors.',
-            suggestion: 'Add input validation to prevent empty or incorrect values. Test your application with valid and invalid inputs.',
-            example: 'Example: Block blank required fields and check URL format before saving.'
-          },
-          {
-            id: 's3q3',
-            num: 3,
-            prompt: 'Are passwords, API keys, and sensitive information protected, if applicable?',
-            meaning: 'Checks that secrets, tokens, or sensitive data are not exposed in code or storage.',
-            issueHint: 'Exposed keys or sensitive data create avoidable security risks.',
-            suggestion: 'Keep secrets out of client code and repositories; protect sensitive data appropriately.',
-            example: 'Example: Verify no API keys, passwords, or private tokens are hardcoded in files.'
-          }
-        ]
-      },
-      {
-        id: 's4',
-        number: 4,
-        title: 'Testing',
-        goal: 'Verify that the software has been tested.',
-        questions: [
-          {
-            id: 's4q1',
-            num: 1,
-            prompt: 'Have the main features been tested?',
-            meaning: 'Checks whether core features were actually tried and verified.',
-            issueHint: 'Untested flows often hide bugs until someone else uses the app.',
-            suggestion: 'Test all main features using realistic inputs and check each result.',
-            example: 'Example: Follow a short checklist covering every main feature before approving.'
-          },
-          {
-            id: 's4q2',
-            num: 2,
-            prompt: 'Have errors or bugs been identified and corrected?',
-            meaning: 'Checks whether bugs or console errors found during testing were fixed.',
-            issueHint: 'Unfixed bugs can break workflows or confuse users.',
-            suggestion: 'Fix bugs found during testing and re-test the feature to confirm the fix works.',
-            example: 'Example: Reproduce the bug, apply the fix, and repeat the steps to verify.'
-          },
-          {
-            id: 's4q3',
-            num: 3,
-            prompt: 'Does the MVP handle incorrect user inputs appropriately?',
-            meaning: 'Checks whether invalid or unexpected inputs show clear messages instead of crashing.',
-            issueHint: 'Crashing or failing silently on bad input hurts reliability.',
-            suggestion: 'Enter blank, malformed, or unexpected values and confirm clear error handling.',
-            example: 'Example: Submit an empty required field or invalid link and check the error message.'
-          }
-        ]
-      },
-      {
-        id: 's5',
-        number: 5,
-        title: 'Deployment & Documentation',
-        goal: 'Verify that the MVP can be demonstrated and maintained.',
-        questions: [
-          {
-            id: 's5q1',
-            num: 1,
-            prompt: 'Can the MVP be launched or demonstrated successfully?',
-            meaning: 'Checks whether the MVP can be opened, started, or demoed cleanly.',
-            issueHint: 'If the MVP cannot launch reliably, others cannot review or use it.',
-            suggestion: 'Test launching or demonstrating the MVP from a clean start and fix any startup issues.',
-            example: 'Example: Open or run the app from scratch and walk through the main flow.'
-          },
-          {
-            id: 's5q2',
-            num: 2,
-            prompt: 'Are basic instructions available for using the MVP?',
-            meaning: 'Checks whether clear basic steps exist for running and using the MVP.',
-            issueHint: 'Users may not know how to start or use features without basic instructions.',
-            suggestion: 'Write clear, concise instructions on how to launch and use the MVP.',
-            example: 'Example: Include setup steps and a quick guide to the main actions.'
-          },
-          {
-            id: 's5q3',
-            num: 3,
-            prompt: 'Are known limitations or remaining problems documented?',
-            meaning: 'Checks whether current limits, placeholder data, or remaining tasks are noted.',
-            issueHint: 'Hidden limitations can cause misunderstandings about what the MVP does.',
-            suggestion: 'List known limitations and future improvements clearly in your notes or docs.',
-            example: 'Example: Note if data is stored locally in the browser or if features are basic.'
-          }
-        ]
-      }
-    ];
-
-    const state = {
-      view: 'register',          // 'register' | 'audit' | 'report'
-      activeStageIndex: 0,
-      mvp: { name: '', problem: '', tech: '', link: '' },
-      answers: {},               // { [questionId]: 'Yes' | 'No' | 'Needs Improvement' }
-      comments: {},              // { [stageId]: string }
-      approved: {},              // { [stageId]: boolean }
-      stageMessages: {},         // { [stageId]: { ok: boolean, text: string, items: string[] } }
-      aiQuestionId: 's1q1',
-      aiFollowUp: ''
-    };
-
-    /* Persistence */
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch {
-        // Ignore storage errors
-      }
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const saved = JSON.parse(raw);
-        if (!saved || typeof saved !== 'object') return;
-
-        if (saved.mvp) state.mvp = { ...state.mvp, ...saved.mvp };
-        if (saved.answers && typeof saved.answers === 'object') state.answers = saved.answers;
-        if (saved.comments && typeof saved.comments === 'object') state.comments = saved.comments;
-        if (saved.approved && typeof saved.approved === 'object') state.approved = saved.approved;
-        if (saved.stageMessages && typeof saved.stageMessages === 'object') state.stageMessages = saved.stageMessages;
-        if (typeof saved.activeStageIndex === 'number') {
-          state.activeStageIndex = Math.max(0, Math.min(STAGES.length - 1, saved.activeStageIndex));
-        }
-        if (typeof saved.aiQuestionId === 'string') state.aiQuestionId = saved.aiQuestionId;
-        if (typeof saved.aiFollowUp === 'string') state.aiFollowUp = saved.aiFollowUp;
-
-        if (state.mvp.name && (saved.view === 'audit' || saved.view === 'report')) {
-          state.view = saved.view;
-        } else {
-          state.view = 'register';
-        }
-      } catch {
-        // Ignore corrupt storage
-      }
-    }
-
-    function resetSavedData() {
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        // Ignore storage errors
-      }
-      state.view = 'register';
-      state.activeStageIndex = 0;
-      state.mvp = { name: '', problem: '', tech: '', link: '' };
-      state.answers = {};
-      state.comments = {};
-      state.approved = {};
-      state.stageMessages = {};
-      state.aiQuestionId = 's1q1';
-      state.aiFollowUp = '';
-
-      document.getElementById('register-form').reset();
-      clearRegistrationErrors();
-      renderAll();
-      toast('Saved data cleared.');
-    }
-
-    /* Navigation & View Rendering */
-    function setView(nextView) {
-      state.view = nextView;
-      document.getElementById('view-register').classList.toggle('hidden', nextView !== 'register');
-      document.getElementById('view-audit').classList.toggle('hidden', nextView !== 'audit');
-      document.getElementById('view-report').classList.toggle('hidden', nextView !== 'report');
-
-      const inAuditOrReport = nextView === 'audit' || nextView === 'report';
-      document.getElementById('header-summary').classList.toggle('hidden', !inAuditOrReport);
-      document.getElementById('btn-view-report').classList.toggle('hidden', !inAuditOrReport);
-
-      saveState();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function renderAll() {
-      updateHeaderSummary();
-      renderMvpSummary();
-      renderProgressAndTabs();
-      renderActiveStage();
-      if (state.view === 'report') {
-        renderReport();
-      }
-      setView(state.view);
-    }
-
-    function updateHeaderSummary() {
-      const answered = Object.values(state.answers).filter(Boolean).length;
-      const approved = STAGES.filter((s) => !!state.approved[s.id]).length;
-      document.getElementById('header-summary').textContent =
-        `${answered}/15 Answered \u2022 ${approved}/5 Approved`;
-    }
-
-    /* Step 1: Registration */
-    function clearRegistrationErrors() {
-      ['err-name', 'err-problem', 'err-tech', 'err-link'].forEach((id) => {
-        document.getElementById(id).classList.add('hidden');
-      });
-    }
-
-    function isValidHttpUrl(val) {
-      if (!val) return true;
-      try {
-        const u = new URL(val);
-        return u.protocol === 'http:' || u.protocol === 'https:';
-      } catch {
-        return false;
-      }
-    }
-
-    function fillDemoMvp() {
-      document.getElementById('mvp-name').value = 'School Study Planner';
-      document.getElementById('mvp-problem').value =
-        'Helps students plan out a studying schedule for their work.';
-      document.getElementById('mvp-tech').value = 'HTML, CSS, JavaScript';
-      document.getElementById('mvp-link').value = 'https://example.com/school-study-planner';
-      clearRegistrationErrors();
-      toast('Sample MVP details filled.');
-    }
-
-    function handleRegistrationSubmit(event) {
-      event.preventDefault();
-      clearRegistrationErrors();
-
-      const name = document.getElementById('mvp-name').value.trim();
-      const problem = document.getElementById('mvp-problem').value.trim();
-      const tech = document.getElementById('mvp-tech').value.trim();
-      const link = document.getElementById('mvp-link').value.trim();
-
-      let valid = true;
-      if (!name) {
-        document.getElementById('err-name').classList.remove('hidden');
-        valid = false;
-      }
-      if (!problem) {
-        document.getElementById('err-problem').classList.remove('hidden');
-        valid = false;
-      }
-      if (!tech) {
-        document.getElementById('err-tech').classList.remove('hidden');
-        valid = false;
-      }
-      if (!isValidHttpUrl(link)) {
-        document.getElementById('err-link').classList.remove('hidden');
-        valid = false;
-      }
-
-      if (!valid) {
-        toast('Please fix the highlighted fields.');
-        return;
-      }
-
-      state.mvp = { name, problem, tech, link };
-      state.view = 'audit';
-      renderAll();
-    }
-
-    function editRegistration() {
-      document.getElementById('mvp-name').value = state.mvp.name;
-      document.getElementById('mvp-problem').value = state.mvp.problem;
-      document.getElementById('mvp-tech').value = state.mvp.tech;
-      document.getElementById('mvp-link').value = state.mvp.link;
-      clearRegistrationErrors();
-      setView('register');
-    }
-
-    function renderMvpSummary() {
-      const linkHtml = isValidHttpUrl(state.mvp.link) && state.mvp.link
-        ? `<div style="margin-top:6px; font-size:13px;"><strong>Link:</strong> <a href="${escapeHtml(state.mvp.link)}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;">${escapeHtml(state.mvp.link)}</a></div>`
-        : '';
-
-      document.getElementById('mvp-summary-card').innerHTML = `
-        <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px;">
-          <div>
-            <span class="badge info">Registered MVP</span>
-            <h2 style="margin:6px 0 4px; font-size:20px;">${escapeHtml(state.mvp.name || 'Untitled MVP')}</h2>
-            <p style="margin:0 0 8px; color:var(--muted); font-size:13px;">${escapeHtml(state.mvp.problem)}</p>
-            <div style="font-size:13px;"><strong>Tech Stack:</strong> ${escapeHtml(state.mvp.tech)}</div>
-            ${linkHtml}
-          </div>
-          <button type="button" class="small" onclick="editRegistration()">Edit MVP Info</button>
-        </div>
-      `;
-    }
-
-    /* Step 2: 5 Audit Stages & Approval Logic */
-    function isStageUnlocked(index) {
-      if (index === 0) return true;
-      return !!state.approved[STAGES[index - 1].id];
-    }
-
-    function goToStage(index) {
-      if (!isStageUnlocked(index)) {
-        const prev = STAGES[index - 1];
-        toast(`Approve Stage ${prev.number} (${prev.title}) first.`);
-        return;
-      }
-      state.activeStageIndex = index;
-      saveState();
-      renderProgressAndTabs();
-      renderActiveStage();
-    }
-
-    function renderProgressAndTabs() {
-      const totalQ = 15;
-      const answeredCount = Object.values(state.answers).filter(Boolean).length;
-      const qPct = Math.round((answeredCount / totalQ) * 100);
-
-      const approvedCount = STAGES.filter((s) => !!state.approved[s.id]).length;
-      const sPct = Math.round((approvedCount / STAGES.length) * 100);
-
-      document.getElementById('q-progress-text').textContent = `${answeredCount} / ${totalQ} (${qPct}%)`;
-      document.getElementById('q-progress-bar').style.width = `${qPct}%`;
-
-      document.getElementById('s-progress-text').textContent = `${approvedCount} / ${STAGES.length} (${sPct}%)`;
-      document.getElementById('s-progress-bar').style.width = `${sPct}%`;
-
-      const currentStage = STAGES[state.activeStageIndex];
-      const tabsEl = document.getElementById('stage-tabs');
-      tabsEl.innerHTML = STAGES.map((stage, idx) => {
-        const unlocked = isStageUnlocked(idx);
-        const isApproved = !!state.approved[stage.id];
-        const isCurrent = idx === state.activeStageIndex;
-
-        let badgeClass = 'badge';
-        let statusLabel = 'Locked';
-        if (isApproved) {
-          badgeClass = 'badge ok';
-          statusLabel = '&#10003; Approved';
-        } else if (unlocked) {
-          badgeClass = 'badge warn';
-          statusLabel = '&#9679; Open';
-        } else {
-          statusLabel = '&#128274; Locked';
-        }
-
-        return `
-          <button
-            type="button"
-            class="stage-tab ${isCurrent ? 'active' : ''}"
-            aria-current="${isCurrent ? 'step' : 'false'}"
-            ${!unlocked ? 'aria-disabled="true"' : ''}
-            onclick="goToStage(${idx})"
-          >
-            <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:6px;">
-              <span class="mono" style="font-size:11px;">Stage ${stage.number}</span>
-              <span class="${badgeClass}">${statusLabel}</span>
-            </div>
-            <span style="font-size:13px; font-weight:700;">${escapeHtml(stage.title)}</span>
-          </button>
+        const vertexShaderSource = `
+            attribute vec2 a_position;
+            void main() {
+                gl_Position = vec4(a_position, 0.0, 1.0);
+            }
         `;
-      }).join('');
 
-      const existingStageBadge = document.getElementById('stage-progress-badge');
-      if (existingStageBadge) {
-        existingStageBadge.remove();
-      }
+        const fragmentShaderSource = `
+            precision highp float;
 
-      const qProgressEl = document.getElementById('q-progress-text');
-      if (qProgressEl) {
-        qProgressEl.textContent = `Stage ${currentStage.number}/5 \u2022 ${answeredCount} / ${totalQ} (${qPct}%)`;
-      }
-    }
+            uniform vec2 u_resolution;
+            uniform float u_time;
+            uniform vec2 u_pointer;
+            uniform vec2 u_velocity;
+            uniform float u_ripple;
 
-    function setAnswer(stageId, questionId, choice) {
-      state.answers[questionId] = choice;
+            // Smooth 2D trigonometric turbulence field for organic oil-slick swirls
+            float oilField(vec2 p, float t) {
+                float sum = 0.0;
+                float amp = 0.55;
+                mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
 
-      // If a stage was approved and an answer is no longer "Yes", revoke approval for this and later stages
-      const stageIdx = STAGES.findIndex((s) => s.id === stageId);
-      const stage = STAGES[stageIdx];
-      const allYes = stage.questions.every((q) => state.answers[q.id] === 'Yes');
+                for (int i = 0; i < 5; i++) {
+                    p = rot * p + vec2(
+                        sin(p.y * 1.45 + t * 0.32 + float(i) * 1.7),
+                        cos(p.x * 1.35 - t * 0.27 + float(i) * 2.1)
+                    ) * 0.55;
+                    sum += amp * sin(p.x + cos(p.y * 1.2 + t * 0.19));
+                    p *= 1.68;
+                    amp *= 0.52;
+                }
+                return sum;
+            }
 
-      if (!allYes && state.approved[stageId]) {
-        for (let i = stageIdx; i < STAGES.length; i++) {
-          delete state.approved[STAGES[i].id];
-          if (i > stageIdx) delete state.stageMessages[STAGES[i].id];
-        }
-        state.stageMessages[stageId] = {
-          ok: false,
-          text: 'Approval removed because not all 3 questions are answered "Yes". Update your answers and click "Approve Stage" again.',
-          items: collectStageIssues(stage)
-        };
-      } else if (state.stageMessages[stageId] && !state.stageMessages[stageId].ok) {
-        const issues = collectStageIssues(stage);
-        state.stageMessages[stageId] = {
-          ok: false,
-          text: 'Stage is not approved yet. Every question in this stage must be answered "Yes".',
-          items: issues
-        };
-      }
+            // Spectral cosine palette tuned toward fuschia and sky blue thin-film oil interference
+            vec3 spectralPalette(float phase) {
+                vec3 a = vec3(0.52, 0.36, 0.62);
+                vec3 b = vec3(0.46, 0.38, 0.38);
+                vec3 c = vec3(1.00, 1.00, 1.00);
+                vec3 d = vec3(0.88, 0.62, 0.14);
+                return a + b * cos(6.2831853 * (c * phase + d));
+            }
 
-      updateHeaderSummary();
-      renderProgressAndTabs();
-      renderActiveStage();
-      saveState();
-    }
+            void main() {
+                vec2 fragCoord = gl_FragCoord.xy;
+                float minDim = max(1.0, min(u_resolution.x, u_resolution.y));
+                vec2 uv = (fragCoord - 0.5 * u_resolution) / minDim;
+                vec2 ptr = (u_pointer - 0.5 * u_resolution) / minDim;
 
-    function collectStageIssues(stage) {
-      const items = [];
-      stage.questions.forEach((q) => {
-        const ans = state.answers[q.id];
-        if (!ans) {
-          items.push(`Q${q.num} (${q.prompt}): Unanswered.`);
-        } else if (ans !== 'Yes') {
-          items.push(`Q${q.num} (${q.prompt}): Answered "${ans}" (needs "Yes" for stage approval).`);
-        }
-      });
-      return items;
-    }
+                // Smooth local pointer advection without drawing a streak line
+                vec2 toPtr = uv - ptr;
+                float ptrInfluence = exp(-dot(toPtr, toPtr) * 7.5);
+                vec2 ptrPush = u_velocity * ptrInfluence * 0.08 + toPtr * ptrInfluence * (0.04 + u_ripple * 0.04);
 
-    function updateComments(stageId, value) {
-      state.comments[stageId] = value;
-      saveState();
-    }
+                // Multi-stage domain warping for stretching oil films over water
+                vec2 q = uv + ptrPush;
+                q += 0.28 * vec2(
+                    oilField(q * vec2(1.15, 1.65) + vec2(0.0, u_time * 0.12), u_time),
+                    oilField(q * vec2(1.55, 1.15) + vec2(5.2, -u_time * 0.10), u_time + 3.1)
+                );
 
-    function approveCurrentStage(stageId) {
-      const stage = STAGES.find((s) => s.id === stageId);
-      const issues = collectStageIssues(stage);
+                vec2 r = q + ptrPush * 0.65;
+                r += 0.36 * vec2(
+                    oilField(q * vec2(1.55, 2.15) + vec2(1.7, 9.2) + u_time * 0.15, u_time * 1.15),
+                    oilField(q * vec2(2.05, 1.45) + vec2(8.3, 2.8) - u_time * 0.13, u_time * 0.95)
+                );
 
-      if (issues.length === 0) {
-        state.approved[stageId] = true;
-        state.stageMessages[stageId] = {
-          ok: true,
-          text: `Stage ${stage.number} (${stage.title}) approved. All 3 answers are "Yes".`,
-          items: []
-        };
-        toast(`Stage ${stage.number} approved.`);
-      } else {
-        state.approved[stageId] = false;
-        state.stageMessages[stageId] = {
-          ok: false,
-          text: `Stage ${stage.number} could not be approved. Resolve the items below and try again:`,
-          items: issues
-        };
-        toast(`Stage ${stage.number} needs attention before approval.`);
-      }
+                // Compute surface height & numerical gradient for specular water sheen
+                float h0 = oilField(r * vec2(1.35, 1.85), u_time * 0.85);
+                float eps = 0.006;
+                float hx = oilField((r + vec2(eps, 0.0)) * vec2(1.35, 1.85), u_time * 0.85);
+                float hy = oilField((r + vec2(0.0, eps)) * vec2(1.35, 1.85), u_time * 0.85);
+                vec3 normal = normalize(vec3((h0 - hx) * 4.5, (h0 - hy) * 4.5, 1.0));
 
-      updateHeaderSummary();
-      renderProgressAndTabs();
-      renderActiveStage();
-      saveState();
-    }
+                // Variable film thickness creates shifting fuschia and sky blue bands across oil slicks
+                float filmThickness = 0.65 + 0.48 * h0 + 0.28 * sin(r.x * 3.2 - r.y * 2.7 + u_time * 0.4) + ptrInfluence * u_ripple * 0.15;
+                vec3 thinFilm = spectralPalette(filmThickness * 1.35 + u_time * 0.045);
 
-    function advanceFromStage(index) {
-      const stage = STAGES[index];
-      if (!state.approved[stage.id]) {
-        approveCurrentStage(stage.id);
-        return;
-      }
-      if (index < STAGES.length - 1) {
-        state.activeStageIndex = index + 1;
-        saveState();
-        renderProgressAndTabs();
-        renderActiveStage();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        showFinalReport();
-      }
-    }
+                // Deep indigo-sky water vs. fuschia & sky-blue oil film blending
+                float slickMask = smoothstep(-0.55, 0.65, h0 + 0.22 * cos(r.x * 4.0 + r.y * 3.5));
+                vec3 skyTint = vec3(0.14, 0.58, 0.96);
+                vec3 fuschiaTint = vec3(0.88, 0.16, 0.62);
+                vec3 deepWater = vec3(0.02, 0.04, 0.09) + 0.06 * mix(skyTint, fuschiaTint, 0.5 + 0.5 * h0);
 
-    function renderActiveStage() {
-      const idx = state.activeStageIndex;
-      const stage = STAGES[idx];
-      const isApproved = !!state.approved[stage.id];
-      const msg = state.stageMessages[stage.id];
-      const commentVal = state.comments[stage.id] || '';
-      const isLast = idx === STAGES.length - 1;
+                // Specular highlight across the rippled liquid surface
+                vec3 lightDir = normalize(vec3(-0.45 + ptr.x * 0.4, 0.62 - ptr.y * 0.4, 0.64));
+                vec3 viewDir = vec3(0.0, 0.0, 1.0);
+                vec3 halfVec = normalize(lightDir + viewDir);
+                float spec = pow(max(dot(normal, halfVec), 0.0), 48.0);
+                float broadSheen = pow(max(dot(normal, halfVec), 0.0), 8.0) * 0.22;
 
-      const questionsHtml = stage.questions.map((q) => {
-        const current = state.answers[q.id] || '';
-        const statusText = current ? `Selected: ${current}` : 'Unanswered';
-        const statusClass =
-          current === 'Yes' ? 'badge ok' :
-          current === 'No' ? 'badge bad' :
-          current === 'Needs Improvement' ? 'badge warn' : 'badge';
+                vec3 color = mix(deepWater, thinFilm, slickMask * 0.88 + 0.12);
+                color = mix(color, mix(skyTint, fuschiaTint, 0.5 + 0.5 * sin(filmThickness * 3.14159)), 0.24);
+                color += vec3(0.88, 0.96, 1.0) * spec * 0.85;
+                color += thinFilm * broadSheen;
 
-        const buttonsHtml = CHOICES.map((choice) => {
-          let cls = 'choice-btn';
-          if (current === choice) {
-            if (choice === 'Yes') cls += ' picked-yes';
-            else if (choice === 'No') cls += ' picked-no';
-            else cls += ' picked-improve';
-          }
-          const icon = current === choice ? '&#10003; ' : '';
-          return `
-            <button
-              type="button"
-              role="radio"
-              aria-checked="${current === choice ? 'true' : 'false'}"
-              class="${cls}"
-              onclick="setAnswer('${stage.id}', '${q.id}', '${choice}')"
-            >${icon}${choice}</button>
-          `;
-        }).join('');
+                // Soft directional fade instead of a circular radial vignette
+                float edgeFade = 1.0 - 0.14 * clamp(abs(uv.x) * 0.85 + abs(uv.y) * 0.95, 0.0, 1.0);
+                color *= clamp(edgeFade, 0.78, 1.0);
 
-        return `
-          <div class="question-item">
-            <div class="question-top">
-              <div>
-                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:4px;">
-                  <span class="mono" style="font-size:12px; font-weight:700;">Question ${q.num}</span>
-                  <span class="${statusClass}">${statusText}</span>
-                </div>
-                <h4 style="margin:0; font-size:15px;">${escapeHtml(q.prompt)}</h4>
-              </div>
-
-              <div class="choice-row" role="radiogroup" aria-label="${escapeHtml(q.prompt)}">
-                ${buttonsHtml}
-              </div>
-            </div>
-
-            <div class="question-footer">
-              <span>Need explanation or improvement ideas for this question?</span>
-              <button type="button" class="small" onclick="openAiPanel('${stage.id}', '${q.id}')">Ask AI for Help</button>
-            </div>
-          </div>
+                gl_FragColor = vec4(color, 1.0);
+            }
         `;
-      }).join('');
 
-      let alertHtml = '';
-      if (msg) {
-        const listHtml = msg.items && msg.items.length
-          ? `<ul style="margin:6px 0 0; padding-left:20px;">${msg.items.map((it) => `<li>${escapeHtml(it)}</li>`).join('')}</ul>`
-          : '';
-        alertHtml = `
-          <div class="alert-box ${msg.ok ? 'ok' : 'bad'}" role="${msg.ok ? 'status' : 'alert'}">
-            <strong>${escapeHtml(msg.text)}</strong>
-            ${listHtml}
-          </div>
-        `;
-      }
+        function compileShader(glCtx, type, source) {
+            const shader = glCtx.createShader(type);
+            glCtx.shaderSource(shader, source);
+            glCtx.compileShader(shader);
+            if (!glCtx.getShaderParameter(shader, glCtx.COMPILE_STATUS)) {
+                console.error('Shader compile error:', glCtx.getShaderInfoLog(shader));
+                glCtx.deleteShader(shader);
+                return null;
+            }
+            return shader;
+        }
 
-      document.getElementById('active-stage-card').innerHTML = `
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:14px;">
-          <div>
-            <span class="badge info">Stage ${stage.number} of 5</span>
-            <h3 style="margin:6px 0 4px; font-size:20px;">${escapeHtml(stage.title)}</h3>
-            <p style="margin:0; color:var(--muted); font-size:13px;"><strong>Goal:</strong> ${escapeHtml(stage.goal)}</p>
-          </div>
-          <span class="badge ${isApproved ? 'ok' : 'warn'}">${isApproved ? '&#10003; Approved' : '&#9679; Not Approved'}</span>
-        </div>
+        let program = null;
+        let uniforms = {};
 
-        ${questionsHtml}
+        const state = {
+            width: window.innerWidth,
+            height: window.innerHeight,
+            pointerX: window.innerWidth * 0.5,
+            pointerY: window.innerHeight * 0.5,
+            targetX: window.innerWidth * 0.5,
+            targetY: window.innerHeight * 0.5,
+            velX: 0,
+            velY: 0,
+            ripple: 0.25,
+            startTime: performance.now()
+        };
 
-        <div class="field-block">
-          <label class="field-label" for="comments-${stage.id}">Comments or Evidence (Stage ${stage.number})</label>
-          <textarea
-            id="comments-${stage.id}"
-            oninput="updateComments('${stage.id}', this.value)"
-            placeholder="Add notes, test evidence, links, or details for Stage ${stage.number}..."
-          >${escapeHtml(commentVal)}</textarea>
-        </div>
+        function initWebGL() {
+            if (!gl) return;
+            const vs = compileShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+            const fs = compileShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
+            if (!vs || !fs) return;
 
-        ${alertHtml}
+            program = gl.createProgram();
+            gl.attachShader(program, vs);
+            gl.attachShader(program, fs);
+            gl.linkProgram(program);
 
-        <div class="stage-actions">
-          <span style="font-size:12px; color:var(--muted);">
-            Rule: All 3 answers must be "Yes" to approve this stage.
-          </span>
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button type="button" class="primary" onclick="approveCurrentStage('${stage.id}')">Approve Stage</button>
-            <button
-              type="button"
-              class="success"
-              ${!isApproved ? 'disabled' : ''}
-              onclick="advanceFromStage(${idx})"
-            >${isLast ? 'Finish & View Final Report' : 'Next Stage \u2192'}</button>
-          </div>
-        </div>
-      `;
-    }
+            if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                console.error('Program link error:', gl.getProgramInfoLog(program));
+                return;
+            }
 
-    /* Step 4: Local / Predefined AI Assistance */
-    function findQuestion(questionId) {
-      for (const st of STAGES) {
-        const found = st.questions.find((q) => q.id === questionId);
-        if (found) return { stage: st, question: found };
-      }
-      return { stage: STAGES[0], question: STAGES[0].questions[0] };
-    }
+            gl.useProgram(program);
 
-    function openAiPanel(stageId, questionId) {
-      if (questionId) {
-        state.aiQuestionId = questionId;
-      } else if (stageId) {
-        const st = STAGES.find((s) => s.id === stageId);
-        if (st && st.questions[0]) state.aiQuestionId = st.questions[0].id;
-      }
-
-      const select = document.getElementById('ai-question-select');
-      select.innerHTML = STAGES.flatMap((st) =>
-        st.questions.map((q) =>
-          `<option value="${q.id}" ${q.id === state.aiQuestionId ? 'selected' : ''}>Stage ${st.number} &ndash; Q${q.num}: ${escapeHtml(q.prompt)}</option>`
-        )
-      ).join('');
-
-      state.aiFollowUp = '';
-      document.getElementById('ai-followup-input').value = '';
-      document.getElementById('ai-followup-answer').classList.add('hidden');
-
-      renderAiGuidance();
-      document.getElementById('ai-backdrop').classList.remove('hidden');
-      document.getElementById('ai-drawer').classList.remove('hidden');
-      saveState();
-    }
-
-    function closeAiPanel() {
-      document.getElementById('ai-backdrop').classList.add('hidden');
-      document.getElementById('ai-drawer').classList.add('hidden');
-    }
-
-    function selectAiQuestion(questionId) {
-      state.aiQuestionId = questionId;
-      state.aiFollowUp = '';
-      document.getElementById('ai-followup-input').value = '';
-      document.getElementById('ai-followup-answer').classList.add('hidden');
-      renderAiGuidance();
-      saveState();
-    }
-
-    function renderAiGuidance() {
-      const { stage, question } = findQuestion(state.aiQuestionId);
-      const ans = state.answers[question.id] || 'Unanswered';
-      const note = (state.comments[stage.id] || '').trim();
-      const mvpName = state.mvp.name || 'your MVP';
-      const mvpTech = state.mvp.tech || 'your selected stack';
-
-      const statusGuidance =
-        ans === 'No'
-          ? `Because your answer is "No", treat this as a gap to fix before approving Stage ${stage.number}. ${question.issueHint}`
-          : ans === 'Needs Improvement'
-            ? `Because your answer is "Needs Improvement", this item is only partly covered. ${question.issueHint}`
-            : ans === 'Yes'
-              ? `Your answer is "Yes". Double-check your evidence so it holds up during review.`
-              : `No answer selected yet. ${question.issueHint}`;
-
-      document.getElementById('ai-guidance-body').innerHTML = `
-        <div class="ai-box">
-          <h4>Question &amp; Context</h4>
-          <div><strong>MVP:</strong> ${escapeHtml(mvpName)} (${escapeHtml(mvpTech)})</div>
-          <div style="margin-top:4px;"><strong>Stage ${stage.number} (${escapeHtml(stage.title)}):</strong> ${escapeHtml(question.prompt)}</div>
-          <div style="margin-top:4px;"><strong>Current Answer:</strong> ${escapeHtml(ans)}</div>
-          ${note ? `<div style="margin-top:4px;"><strong>Stage Notes:</strong> ${escapeHtml(note)}</div>` : ''}
-        </div>
-
-        <div class="ai-box">
-          <h4>What This Means &amp; Potential Problems</h4>
-          <p style="margin:0 0 6px;">${escapeHtml(question.meaning)}</p>
-          <p style="margin:0; color:var(--muted);">${escapeHtml(statusGuidance)}</p>
-        </div>
-
-        <div class="ai-box">
-          <h4>Practical Suggestion</h4>
-          <p style="margin:0 0 6px;">${escapeHtml(question.suggestion)}</p>
-          <p style="margin:0; color:var(--muted);">${escapeHtml(question.example)}</p>
-        </div>
-      `;
-    }
-
-    function handleFollowUpSubmit(event) {
-      event.preventDefault();
-      const qText = document.getElementById('ai-followup-input').value.trim();
-      if (!qText) {
-        toast('Enter a follow-up question first.');
-        return;
-      }
-      const { stage, question } = findQuestion(state.aiQuestionId);
-      const ans = state.answers[question.id] || 'Unanswered';
-      const replyEl = document.getElementById('ai-followup-answer');
-
-      state.aiFollowUp = qText;
-      replyEl.textContent =
-        `Regarding "${qText}" for ${state.mvp.name || 'your MVP'} on "${question.prompt}" (current answer: ${ans}): ` +
-        `${question.suggestion} ${question.example} Check Stage ${stage.number} notes to record what you verified.`;
-      replyEl.classList.remove('hidden');
-      saveState();
-    }
-
-    /* Step 5: Final Audit Report */
-    function buildReportSummary() {
-      const approvedCount = STAGES.filter((s) => !!state.approved[s.id]).length;
-      const allApproved = approvedCount === STAGES.length;
-
-      const recommendation = allApproved
-        ? 'READY FOR RELEASE: All five stages are approved.'
-        : 'NEEDS IMPROVEMENT: One or more stages contain unresolved issues.';
-
-      const problems = [];
-      const improvements = [];
-
-      STAGES.forEach((stage) => {
-        stage.questions.forEach((q) => {
-          const ans = state.answers[q.id];
-          if (ans !== 'Yes') {
-            const label = ans || 'Unanswered';
-            problems.push(
-              `Stage ${stage.number} (${stage.title}) - Q${q.num}: ${q.prompt} [${label}] - ${q.issueHint}`
+            const quadBuffer = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+            gl.bufferData(
+                gl.ARRAY_BUFFER,
+                new Float32Array([
+                    -1, -1,
+                     1, -1,
+                    -1,  1,
+                    -1,  1,
+                     1, -1,
+                     1,  1
+                ]),
+                gl.STATIC_DRAW
             );
-            improvements.push(
-              `Stage ${stage.number} (${stage.title}) - Q${q.num}: ${q.suggestion} ${q.example}`
-            );
-          }
-        });
-      });
 
-      const auditDate = new Date().toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      });
+            const posLoc = gl.getAttribLocation(program, 'a_position');
+            gl.enableVertexAttribArray(posLoc);
+            gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
 
-      return {
-        mvpName: state.mvp.name || 'Untitled MVP',
-        problem: state.mvp.problem || '',
-        tech: state.mvp.tech || '',
-        link: state.mvp.link || '',
-        auditDate,
-        approvedCount,
-        allApproved,
-        recommendation,
-        problems,
-        improvements
-      };
-    }
+            uniforms = {
+                resolution: gl.getUniformLocation(program, 'u_resolution'),
+                time: gl.getUniformLocation(program, 'u_time'),
+                pointer: gl.getUniformLocation(program, 'u_pointer'),
+                velocity: gl.getUniformLocation(program, 'u_velocity'),
+                ripple: gl.getUniformLocation(program, 'u_ripple')
+            };
+        }
 
-    function showFinalReport() {
-      state.view = 'report';
-      renderReport();
-      setView('report');
-    }
+        function resizeShaderCanvas() {
+            state.width = Math.max(1, window.innerWidth);
+            state.height = Math.max(1, window.innerHeight);
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    function backToAudit() {
-      state.view = 'audit';
-      renderAll();
-    }
+            canvas.width = Math.floor(state.width * dpr);
+            canvas.height = Math.floor(state.height * dpr);
 
-    function renderReport() {
-      const r = buildReportSummary();
+            if (gl) {
+                gl.viewport(0, 0, canvas.width, canvas.height);
+            }
+        }
 
-      const stagesHtml = STAGES.map((stage) => {
-        const isAppr = !!state.approved[stage.id];
-        const note = (state.comments[stage.id] || '').trim();
-        const items = stage.questions.map((q) => {
-          const ans = state.answers[q.id] || 'Unanswered';
-          return `<li><strong>Q${q.num}:</strong> ${escapeHtml(q.prompt)} &ndash; <span class="mono">${escapeHtml(ans)}</span></li>`;
-        }).join('');
+        function updatePointer(clientX, clientY, boostRipple = 0) {
+            const nextX = Math.max(0, Math.min(state.width, clientX));
+            const nextY = Math.max(0, Math.min(state.height, clientY));
+            state.velX = (nextX - state.targetX) / Math.max(1, state.width);
+            state.velY = (nextY - state.targetY) / Math.max(1, state.height);
+            state.targetX = nextX;
+            state.targetY = nextY;
+            if (boostRipple > 0) {
+                state.ripple = Math.min(1.5, state.ripple + boostRipple);
+            }
+        }
 
-        return `
-          <div class="question-item">
-            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-              <strong>Stage ${stage.number}: ${escapeHtml(stage.title)}</strong>
-              <span class="badge ${isAppr ? 'ok' : 'warn'}">${isAppr ? '&#10003; Approved' : '&#9888; Not Approved'}</span>
-            </div>
-            <ul style="margin:0; padding-left:18px; font-size:13px;">${items}</ul>
-            <div style="margin-top:8px; font-size:12px; color:var(--muted);">
-              <strong>Comments / Evidence:</strong> ${note ? escapeHtml(note) : 'None'}
-            </div>
-          </div>
-        `;
-      }).join('');
+        function renderShader(now) {
+            try {
+                if (gl && program) {
+                    const prevX = state.pointerX;
+                    const prevY = state.pointerY;
 
-      const problemsHtml = r.problems.length
-        ? `<ul style="margin:0; padding-left:20px; font-size:13px;">${r.problems.map((p) => `<li style="margin-bottom:6px;">${escapeHtml(p)}</li>`).join('')}</ul>`
-        : `<p style="margin:0; font-size:13px; color:var(--ok-text);">No unresolved problems identified.</p>`;
+                    state.pointerX += (state.targetX - state.pointerX) * 0.1;
+                    state.pointerY += (state.targetY - state.pointerY) * 0.1;
 
-      const improvementsHtml = r.improvements.length
-        ? `<ul style="margin:0; padding-left:20px; font-size:13px;">${r.improvements.map((s) => `<li style="margin-bottom:6px;">${escapeHtml(s)}</li>`).join('')}</ul>`
-        : `<p style="margin:0; font-size:13px; color:var(--ok-text);">All checkpoints are answered "Yes". Keep docs and tests up to date.</p>`;
+                    const moveSpeed = Math.hypot(state.pointerX - prevX, state.pointerY - prevY) / Math.max(1, state.width);
+                    state.velX += (moveSpeed - state.velX) * 0.25;
+                    state.velY *= 0.9;
+                    state.ripple = Math.max(0.15, state.ripple * 0.965);
 
-      document.getElementById('report-content').innerHTML = `
-        <div class="card">
-          <span class="badge ${r.allApproved ? 'ok' : 'warn'}">${r.allApproved ? '&#10003; Approved' : '&#9888; Action Needed'}</span>
-          <h2 style="margin:10px 0 8px; font-size:22px;">Final Audit Report</h2>
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    const elapsed = (now - state.startTime) * 0.001;
 
-          <div style="font-size:14px; display:grid; gap:4px; margin-bottom:14px;">
-            <div><strong>MVP Name:</strong> ${escapeHtml(r.mvpName)}</div>
-            <div><strong>Audit Date:</strong> ${escapeHtml(r.auditDate)}</div>
-            <div><strong>Number of Approved Stages:</strong> ${r.approvedCount} / 5</div>
-            <div><strong>Final Recommendation:</strong> <span class="${r.allApproved ? 'badge ok' : 'badge warn'}">${escapeHtml(r.recommendation)}</span></div>
-          </div>
+                    gl.useProgram(program);
+                    gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
+                    gl.uniform1f(uniforms.time, elapsed);
+                    gl.uniform2f(uniforms.pointer, state.pointerX * dpr, (state.height - state.pointerY) * dpr);
+                    gl.uniform2f(uniforms.velocity, state.velX * 25.0, state.velY * 25.0);
+                    gl.uniform1f(uniforms.ripple, state.ripple);
 
-          <div style="font-size:13px; color:var(--muted); border-top:1px solid var(--border); padding-top:12px;">
-            <div><strong>Problem Description:</strong> ${escapeHtml(r.problem)}</div>
-            <div><strong>Technologies Used:</strong> ${escapeHtml(r.tech)}</div>
-            ${r.link ? `<div><strong>Link:</strong> ${escapeHtml(r.link)}</div>` : ''}
-          </div>
-        </div>
+                    gl.drawArrays(gl.TRIANGLES, 0, 6);
+                }
+            } catch (err) {
+                console.error('Shader render error:', err);
+            }
+            requestAnimationFrame(renderShader);
+        }
 
-        <div class="card">
-          <h3 style="margin:0 0 12px; font-size:17px;">Results for the Five Stages</h3>
-          ${stagesHtml}
-        </div>
+        window.addEventListener('pointermove', (e) => updatePointer(e.clientX, e.clientY, 0.03));
+        window.addEventListener('resize', resizeShaderCanvas);
 
-        <div class="card">
-          <h3 style="margin:0 0 10px; font-size:17px;">Problems Identified</h3>
-          ${problemsHtml}
-        </div>
-
-        <div class="card">
-          <h3 style="margin:0 0 10px; font-size:17px;">Suggested Improvements</h3>
-          ${improvementsHtml}
-        </div>
-
-        <div class="alert-box warn" style="margin-bottom:0;">
-          Note: This is a basic educational audit. Passing the checklist does not constitute professional cybersecurity certification.
-        </div>
-      `;
-    }
-
-    function formatReportMarkdown() {
-      const r = buildReportSummary();
-      const lines = [
-        `# MVP Quality - Final Audit Report`,
-        ``,
-        `- **MVP Name:** ${r.mvpName}`,
-        `- **Audit Date:** ${r.auditDate}`,
-        `- **Number of Approved Stages:** ${r.approvedCount} / 5`,
-        `- **Final Recommendation:** ${r.recommendation}`,
-        `- **Problem Description:** ${r.problem}`,
-        `- **Technologies Used:** ${r.tech}`
-      ];
-      if (r.link) lines.push(`- **Website / Repository:** ${r.link}`);
-
-      lines.push(``, `## Results for the Five Stages`, ``);
-      STAGES.forEach((stage) => {
-        const status = state.approved[stage.id] ? 'Approved' : 'Not Approved';
-        lines.push(`### Stage ${stage.number}: ${stage.title} (${status})`);
-        lines.push(`Goal: ${stage.goal}`);
-        stage.questions.forEach((q) => {
-          lines.push(`- Q${q.num}: ${q.prompt} - **${state.answers[q.id] || 'Unanswered'}**`);
-        });
-        const note = (state.comments[stage.id] || '').trim();
-        lines.push(`- Comments / Evidence: ${note || 'None'}`);
-        lines.push(``);
-      });
-
-      lines.push(`## Problems Identified`);
-      if (!r.problems.length) lines.push(`- None.`);
-      else r.problems.forEach((p) => lines.push(`- ${p}`));
-
-      lines.push(``, `## Suggested Improvements`);
-      if (!r.improvements.length) lines.push(`- None.`);
-      else r.improvements.forEach((s) => lines.push(`- ${s}`));
-
-      lines.push(
-        ``,
-        `Note: This is a basic educational audit. Passing the checklist does not constitute professional cybersecurity certification.`
-      );
-      return lines.join('\n');
-    }
-
-    function downloadReport() {
-      const text = formatReportMarkdown();
-      const slug = (state.mvp.name || 'mvp-quality')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '') || 'mvp-quality';
-
-      const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${slug}-audit-report.md`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 500);
-      toast('Report downloaded.');
-    }
-
-    /* Helpers */
-    function escapeHtml(value) {
-      return String(value || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function toast(message) {
-      const el = document.getElementById('toast');
-      el.textContent = message;
-      el.classList.remove('hidden');
-      clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.add('hidden'), 2500);
-    }
-
-    /* Boot */
-    loadState();
-    if (state.mvp.name) {
-      document.getElementById('mvp-name').value = state.mvp.name;
-      document.getElementById('mvp-problem').value = state.mvp.problem;
-      document.getElementById('mvp-tech').value = state.mvp.tech;
-      document.getElementById('mvp-link').value = state.mvp.link;
-    }
-    renderAll();
-  </script>
+        window.onload = function () {
+            initWebGL();
+            resizeShaderCanvas();
+            requestAnimationFrame(renderShader);
+        };
+    </script>
 </body>
 </html>
